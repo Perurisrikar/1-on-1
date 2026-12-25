@@ -18,7 +18,11 @@
       --border: #e2e8f0;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
       --success: #059669;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
       --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
@@ -40,23 +44,25 @@
       margin: 0 auto;
       transition: max-width 0.2s ease;
     }
-    .container.is-admin { max-width: 1020px; }
-    .container.is-login { max-width: 420px; margin-top: 6vh; }
+    .container.is-admin { max-width: 1040px; }
+    .container.is-login { max-width: 420px; margin-top: 8vh; }
 
-    /* Notice Banner */
-    .note {
-      display: flex;
+    /* Offline Banner */
+    #offline-banner {
+      display: none;
       align-items: center;
-      gap: 10px;
-      margin: 0 0 18px;
-      padding: 12px 16px;
-      background: var(--blue-soft);
-      border: 1px solid var(--blue-border);
-      border-left: 4px solid var(--blue);
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
       border-radius: 10px;
-      color: #1e3a8a;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
       font-size: 13.5px;
+      font-weight: 600;
     }
+    #offline-banner.show { display: flex; }
 
     /* Cards & Topbar */
     .card {
@@ -72,6 +78,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 18px;
       padding: 16px 22px;
@@ -81,7 +88,11 @@
       box-shadow: var(--shadow);
     }
 
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
     .badge {
       display: inline-flex;
@@ -96,9 +107,9 @@
 
     h1 { margin: 0; font-size: 20px; font-weight: 700; }
     h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; }
-    h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #1e3a8a; }
+    h3 { margin: 0; font-size: 15px; font-weight: 600; color: #1e3a8a; }
 
-    .section-head {
+    .section-head, .pair-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -107,6 +118,7 @@
       margin-bottom: 14px;
     }
     .section-head h2 { margin: 0; }
+    .pair-head { margin-bottom: 10px; }
 
     /* Forms & Inputs */
     form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -136,11 +148,7 @@
       font-size: 13.5px;
     }
 
-    .pass-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
     .pass-wrap input { width: 100%; padding-right: 64px; }
     .pass-toggle {
       position: absolute;
@@ -214,6 +222,24 @@
       border-color: var(--blue-border);
     }
 
+    button.btn-danger-sm {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+    button.btn-danger-sm:hover:not(:disabled) {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    button.btn-sm {
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+
     button.btn-logout {
       background: var(--surface-soft);
       color: var(--text);
@@ -224,7 +250,7 @@
     button.btn-logout:hover:not(:disabled) {
       background: var(--danger-soft);
       color: var(--danger);
-      border-color: #fecaca;
+      border-color: var(--danger-border);
     }
 
     /* Login */
@@ -262,7 +288,7 @@
     .chat-body-wrap { position: relative; }
 
     #box {
-      height: 56vh;
+      height: 58vh;
       min-height: 320px;
       overflow-y: auto;
       padding: 18px 20px;
@@ -299,6 +325,7 @@
     }
 
     .msg {
+      position: relative;
       max-width: 78%;
       padding: 10px 14px;
       border-radius: 14px;
@@ -321,14 +348,37 @@
       border-bottom-left-radius: 14px;
       border-bottom-right-radius: 4px;
     }
+
+    .msg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 3px;
+    }
     .msg-sender {
-      display: block;
       font-size: 11.5px;
       font-weight: 700;
-      margin-bottom: 3px;
       color: var(--blue);
     }
     .msg.mine .msg-sender { color: #dbeafe; }
+
+    .copy-btn {
+      opacity: 0;
+      background: transparent;
+      border: 0;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: 4px;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .msg:hover .copy-btn, .copy-btn:focus { opacity: 1; }
+    .copy-btn:hover { background: var(--blue-soft); color: var(--blue); }
+    .msg.mine .copy-btn { color: rgba(255, 255, 255, 0.85); }
+    .msg.mine .copy-btn:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+
     .msg small {
       display: block;
       margin-top: 5px;
@@ -391,24 +441,11 @@
       padding: 11px 14px;
       border-bottom: 1px solid var(--blue-border);
     }
-    td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tr:last-child td { border-bottom: 0; }
     tbody tr:hover { background: var(--surface-soft); }
 
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      background: var(--surface-soft);
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-    }
-    .pass-mask {
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .pass-mask:hover { background: var(--blue-soft); border-color: var(--blue-border); }
+    .action-group { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .pair-card {
       background: var(--surface-soft);
@@ -426,9 +463,15 @@
       margin-bottom: 10px;
     }
 
-    .history-box {
+    .history-tools {
+      display: none;
       margin-top: 12px;
-      max-height: 340px;
+    }
+    .history-tools.show { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .history-box {
+      margin-top: 10px;
+      max-height: 360px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -477,6 +520,7 @@
       body { padding: 12px 10px 28px; }
       .topbar, .card { padding: 16px; }
       .msg { max-width: 88%; }
+      .copy-btn { opacity: 0.85; }
       .chat-composer { padding: 10px; }
       .search-input { width: 100%; }
       #toasts { left: 12px; right: 12px; bottom: 12px; max-width: none; }
@@ -485,7 +529,7 @@
 </head>
 <body>
   <div class="container" id="wrap">
-    <p class="note">Chats here are not private. The admin can read and download every message.</p>
+    <div id="offline-banner">You are offline. Reconnecting automatically when internet returns...</div>
     <main id="app"></main>
   </div>
   <div id="toasts" aria-live="polite"></div>
@@ -501,11 +545,47 @@
     const wrap = document.getElementById('wrap');
     const app = document.getElementById('app');
     const toasts = document.getElementById('toasts');
+    const offlineBanner = document.getElementById('offline-banner');
 
     const getStored = k => localStorage.getItem(k) ?? sessionStorage.getItem(k);
     let token = getStored('token');
     let admin = getStored('admin') === '1';
-    let timer;
+    let muted = localStorage.getItem('muted') === '1';
+
+    let timer = null;
+    let realtimeChannel = null;
+    let idleTimer = null;
+    let cleanupFns = [];
+    let unreadCount = 0;
+
+    // Soft Web Audio chime for incoming messages
+    function playChime() {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (_) {}
+    }
+
+    function updateOfflineUI() {
+      offlineBanner.classList.toggle('show', !navigator.onLine);
+    }
+    window.addEventListener('offline', updateOfflineUI);
+    window.addEventListener('online', () => {
+      updateOfflineUI();
+      toast('Back online.', 'success');
+    });
+    updateOfflineUI();
 
     function toast(msg, type = 'info') {
       const t = document.createElement('div');
@@ -583,13 +663,42 @@
         }
       }
       const card = el('div', null, box, isMine ? 'msg mine' : 'msg');
-      el('span', who, card, 'msg-sender');
+      card.dataset.text = `${who} ${m.body}`.toLowerCase();
+
+      const top = el('div', null, card, 'msg-top');
+      el('span', who, top, 'msg-sender');
+      const copy = el('button', 'Copy', top, 'copy-btn');
+      copy.type = 'button';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(m.body);
+          toast('Message copied.', 'info');
+        } catch (_) {
+          toast('Could not copy message.', 'error');
+        }
+      };
+
       el('div', m.body, card);
       el('small', timeOnly(m.created_at), card).title = when(m.created_at);
     }
 
-    function leave() {
+    function teardownView() {
       clearInterval(timer);
+      timer = null;
+      clearTimeout(idleTimer);
+      idleTimer = null;
+      if (realtimeChannel) {
+        db.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      cleanupFns.forEach(fn => fn());
+      cleanupFns = [];
+      unreadCount = 0;
+      document.title = 'Messages';
+    }
+
+    function leave() {
+      teardownView();
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
       sessionStorage.clear();
@@ -598,15 +707,19 @@
       showLogin();
     }
 
-    function header(title, badgeText = '') {
-      clearInterval(timer);
+    function header(title, badgeText = '', extraButtons = []) {
+      teardownView();
       app.replaceChildren();
       const bar = el('div', null, app, 'topbar');
       const left = el('div', null, bar, 'topbar-left');
       el('h1', title, left);
       if (badgeText) el('span', badgeText, left, 'badge');
+
+      const right = el('div', null, bar, 'topbar-right');
+      extraButtons.forEach(b => right.append(b));
+
       if (token) {
-        const btn = el('button', 'Log out', bar, 'btn-logout');
+        const btn = el('button', 'Log out', right, 'btn-logout');
         btn.onclick = () => {
           db.rpc('tk_logout', { p_tok: token }).then();
           toast('Logged out.', 'info');
@@ -616,7 +729,7 @@
     }
 
     function showLogin() {
-      clearInterval(timer);
+      teardownView();
       app.replaceChildren();
       wrap.className = 'container is-login';
 
@@ -664,7 +777,19 @@
 
     function showChat() {
       wrap.className = 'container';
-      header('Messages', 'User');
+
+      const muteBtn = document.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.className = 'btn-ghost';
+      muteBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
+      muteBtn.onclick = () => {
+        muted = !muted;
+        localStorage.setItem('muted', muted ? '1' : '0');
+        muteBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
+        toast(muted ? 'Sound alerts muted.' : 'Sound alerts enabled.', 'info');
+      };
+
+      header('Messages', 'User', [muteBtn]);
 
       const card = el('section', null, app, 'card chat-card');
       const who = el('p', 'Loading chat...', card, 'chat-status');
@@ -718,24 +843,36 @@
       const dayState = { last: null };
 
       async function load() {
-        if (busy || document.hidden) return;
+        if (busy || !navigator.onLine) return;
         busy = true;
         try {
           const isFirst = last === 0;
           const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
           const d = await rpc('tk_inbox', { p_tok: token, p_after: last });
           who.textContent = d.name ? 'Chatting with ' + d.name : 'No one is linked to you yet.';
+
+          let incomingNew = 0;
           for (const x of d.messages) {
             const isMine = x.sender_id === d.me;
             bubble(box, isMine ? 'You' : d.name, x, isMine, dayState);
             last = x.id;
+            if (!isFirst && !isMine) incomingNew++;
           }
+
           if (d.messages.length) {
             if (isFirst || atBottom) {
               box.scrollTop = box.scrollHeight;
               newBtn.classList.remove('show');
             } else {
               newBtn.classList.add('show');
+            }
+          }
+
+          if (incomingNew > 0) {
+            playChime();
+            if (document.hidden) {
+              unreadCount += incomingNew;
+              document.title = `(${unreadCount}) Messages`;
             }
           }
         } finally {
@@ -756,14 +893,60 @@
         });
       };
 
+      // Instant catch-up when returning to tab or coming back online
+      const onVis = () => {
+        if (!document.hidden) {
+          unreadCount = 0;
+          document.title = 'Messages';
+          load();
+        }
+      };
+      const onOnline = () => load();
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('online', onOnline);
+      cleanupFns.push(
+        () => document.removeEventListener('visibilitychange', onVis),
+        () => window.removeEventListener('online', onOnline)
+      );
+
+      // Supabase Realtime subscription + gentle 15s fallback sync
+      realtimeChannel = db
+        .channel('messages-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+          load();
+        })
+        .subscribe();
+
       load();
-      timer = setInterval(load, 4000);
+      timer = setInterval(load, 15000);
+    }
+
+    function startAdminIdleTimer() {
+      const IDLE_MS = 15 * 60 * 1000; // 15 minutes
+      const reset = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          db.rpc('tk_logout', { p_tok: token }).then();
+          toast('Admin session timed out due to inactivity.', 'info');
+          leave();
+        }, IDLE_MS);
+      };
+      const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+      events.forEach(ev => window.addEventListener(ev, reset, { passive: true }));
+      cleanupFns.push(() => events.forEach(ev => window.removeEventListener(ev, reset)));
+      reset();
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
     }
 
     async function showAdmin() {
       const { users, pairs } = await rpc('tk_admin', { p_tok: token });
       wrap.className = 'container is-admin';
       header('Admin Dashboard', 'Admin');
+      startAdminIdleTimer();
 
       const name = id => users.find(u => u.id === id)?.username ?? 'Unknown';
 
@@ -805,7 +988,7 @@
         });
       };
 
-      // All Users Table + Live Search
+      // All Users Table + Live Search + Reset Password + Delete User
       const usersCard = el('section', null, app, 'card');
       const uHead = el('div', null, usersCard, 'section-head');
       el('h2', `All users (${users.length})`, uHead);
@@ -821,21 +1004,39 @@
         const table = el('table', null, tableWrap);
         const thead = el('thead', null, table);
         const headRow = el('tr', null, thead);
-        ['ID', 'Username', 'Password (click to reveal)'].forEach(col => el('th', col, headRow));
+        ['ID', 'Username', 'Actions'].forEach(col => el('th', col, headRow));
 
         const tbody = el('tbody', null, table);
         const rows = users.map(x => {
           const tr = el('tr', null, tbody);
           el('td', x.id, tr);
           el('td', x.username, tr);
-          const passTd = el('td', null, tr);
-          const mask = el('span', '••••••••', passTd, 'mono pass-mask');
-          mask.title = 'Click to show/hide password';
-          let revealed = false;
-          mask.onclick = () => {
-            revealed = !revealed;
-            mask.textContent = revealed ? (x.password ?? '(hashed)') : '••••••••';
+
+          const actTd = el('td', null, tr);
+          const group = el('div', null, actTd, 'action-group');
+
+          const resetBtn = el('button', 'Reset password', group, 'btn-secondary btn-sm');
+          resetBtn.type = 'button';
+          resetBtn.onclick = async () => {
+            const newPass = prompt(`Enter a new password for ${x.username}:`);
+            if (!newPass) return;
+            await withLoading(resetBtn, 'Saving...', async () => {
+              await rpc('tk_reset_pass', { p_tok: token, p_user_id: x.id, p_new_pass: newPass });
+              toast(`Password updated for ${x.username}.`, 'success');
+            });
           };
+
+          const delBtn = el('button', 'Delete', group, 'btn-danger-sm');
+          delBtn.type = 'button';
+          delBtn.onclick = async () => {
+            if (!confirm(`Delete user "${x.username}" (ID ${x.id})? This cannot be undone.`)) return;
+            await withLoading(delBtn, 'Deleting...', async () => {
+              await rpc('tk_delete_user', { p_tok: token, p_user_id: x.id });
+              toast(`Deleted user "${x.username}".`, 'success');
+              await showAdmin();
+            });
+          };
+
           return { tr, key: `${x.id} ${x.username}`.toLowerCase() };
         });
 
@@ -845,7 +1046,7 @@
         };
       }
 
-      // Chats Section + Live Search + Date Presets
+      // Chats Section + Unlink + Presets + Keyword Search + TXT/CSV Export
       const chatsCard = el('section', null, app, 'card');
       const cHead = el('div', null, chatsCard, 'section-head');
       el('h2', `Chats (${pairs.length})`, cHead);
@@ -862,85 +1063,12 @@
         for (const pr of pairs) {
           const title = `ID ${pr.user1} (${name(pr.user1)}) and ID ${pr.user2} (${name(pr.user2)})`;
           const pairBox = el('div', null, chatsCard, 'pair-card');
-          el('h3', title, pairBox);
 
-          const presets = el('div', null, pairBox, 'preset-row');
-          const row = el('form', null, pairBox);
-          const from = el('input', null, el('label', 'From ', row, 'date-label'));
-          const to = el('input', null, el('label', 'To ', row, 'date-label'));
-          from.type = to.type = 'date';
-
-          const view = el('button', 'View', row);
-          const down = el('button', 'Download .txt', row, 'btn-secondary');
-          const clear = el('button', 'Clear', row, 'btn-ghost');
-          view.type = down.type = clear.type = 'button';
-
-          const box = el('div', null, pairBox, 'history-box');
-
-          const get = () => rpc('tk_history', {
-            p_tok: token,
-            p_pair: pr.id,
-            p_from: from.value || null,
-            p_to: to.value || null
-          });
-
-          const loadHistory = () => withLoading(view, 'Loading...', async () => {
-            const hist = await get();
-            box.replaceChildren();
-            if (!hist.length) {
-              el('p', 'No messages in this range.', box, 'empty-text');
-              return;
-            }
-            const dayState = { last: null };
-            hist.forEach(m => bubble(box, name(m.sender_id), m, m.sender_id === pr.user1, dayState));
-          });
-
-          // Quick date presets
-          [
-            ['Today', () => { const t = isoDateIST(); from.value = t; to.value = t; }],
-            ['Last 7 days', () => {
-              from.value = isoDateIST(new Date(Date.now() - 6 * 86400000));
-              to.value = isoDateIST();
-            }],
-            ['All time', () => { from.value = ''; to.value = ''; }]
-          ].forEach(([label, apply]) => {
-            const b = el('button', label, presets, 'btn-ghost');
-            b.type = 'button';
-            b.onclick = () => { apply(); loadHistory(); };
-          });
-
-          view.onclick = loadHistory;
-          clear.onclick = () => box.replaceChildren();
-
-          down.onclick = () => withLoading(down, 'Downloading...', async () => {
-            const hist = await get();
-            const text = hist.map(
-              m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`
-            ).join('\r\n') || 'No messages in this range.';
-            const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `chat_${pr.user1}_${pr.user2}.txt`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            toast(`Downloaded chat_${pr.user1}_${pr.user2}.txt`, 'success');
-          });
-
-          pairCards.push({ el: pairBox, key: title.toLowerCase() });
-        }
-
-        cSearch.oninput = () => {
-          const q = cSearch.value.trim().toLowerCase();
-          pairCards.forEach(p => { p.el.style.display = p.key.includes(q) ? '' : 'none'; });
-        };
-      }
-    }
-
-    function start() {
-      !token ? showLogin() : admin ? showAdmin() : showChat();
-    }
-
-    start();
-  </script>
-</body>
-</html>
+          const pHead = el('div', null, pairBox, 'pair-head');
+          el('h3', title, pHead);
+          const unlinkBtn = el('button', 'Unlink', pHead, 'btn-danger-sm');
+          unlinkBtn.type = 'button';
+          unlinkBtn.onclick = async () => {
+            if (!confirm(`Unlink ${name(pr.user1)} and ${name(pr.user2)}?`)) return;
+            await withLoading(unlinkBtn, 'Unlinking...', async () => {
+              await rpc('tk_unlink', { p_
