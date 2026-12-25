@@ -1071,4 +1071,131 @@
           unlinkBtn.onclick = async () => {
             if (!confirm(`Unlink ${name(pr.user1)} and ${name(pr.user2)}?`)) return;
             await withLoading(unlinkBtn, 'Unlinking...', async () => {
-              await rpc('tk_unlink', { p_
+              await rpc('tk_unlink', { p_tok: token, p_pair: pr.id });
+              toast('Users unlinked.', 'success');
+              await showAdmin();
+            });
+          };
+
+          const presets = el('div', null, pairBox, 'preset-row');
+          const row = el('form', null, pairBox);
+          const from = el('input', null, el('label', 'From ', row, 'date-label'));
+          const to = el('input', null, el('label', 'To ', row, 'date-label'));
+          from.type = to.type = 'date';
+
+          const view = el('button', 'View', row);
+          const downTxt = el('button', 'Download .txt', row, 'btn-secondary');
+          const downCsv = el('button', 'Download .csv', row, 'btn-secondary');
+          const clear = el('button', 'Clear', row, 'btn-ghost');
+          view.type = downTxt.type = downCsv.type = clear.type = 'button';
+
+          const histTools = el('div', null, pairBox, 'history-tools');
+          const histFilter = el('input', null, histTools, 'search-input');
+          histFilter.type = 'search';
+          histFilter.placeholder = 'Search keywords in loaded messages...';
+          const histCount = el('span', '', histTools, 'empty-text');
+
+          const box = el('div', null, pairBox, 'history-box');
+
+          const get = () => rpc('tk_history', {
+            p_tok: token,
+            p_pair: pr.id,
+            p_from: from.value || null,
+            p_to: to.value || null
+          });
+
+          const loadHistory = () => withLoading(view, 'Loading...', async () => {
+            const hist = await get();
+            box.replaceChildren();
+            histFilter.value = '';
+            if (!hist.length) {
+              histTools.classList.remove('show');
+              el('p', 'No messages in this range.', box, 'empty-text');
+              return;
+            }
+            const dayState = { last: null };
+            hist.forEach(m => bubble(box, name(m.sender_id), m, m.sender_id === pr.user1, dayState));
+            histTools.classList.add('show');
+            histCount.textContent = `${hist.length} message${hist.length === 1 ? '' : 's'}`;
+          });
+
+          histFilter.oninput = () => {
+            const q = histFilter.value.trim().toLowerCase();
+            let shown = 0;
+            box.querySelectorAll('.msg').forEach(node => {
+              const match = !q || node.dataset.text.includes(q);
+              node.style.display = match ? '' : 'none';
+              if (match) shown++;
+            });
+            box.querySelectorAll('.date-divider').forEach(div => {
+              div.style.display = q ? 'none' : '';
+            });
+            histCount.textContent = `${shown} matching`;
+          };
+
+          // Quick date presets
+          [
+            ['Today', () => { const t = isoDateIST(); from.value = t; to.value = t; }],
+            ['Last 7 days', () => {
+              from.value = isoDateIST(new Date(Date.now() - 6 * 86400000));
+              to.value = isoDateIST();
+            }],
+            ['All time', () => { from.value = ''; to.value = ''; }]
+          ].forEach(([label, apply]) => {
+            const b = el('button', label, presets, 'btn-ghost');
+            b.type = 'button';
+            b.onclick = () => { apply(); loadHistory(); };
+          });
+
+          view.onclick = loadHistory;
+          clear.onclick = () => {
+            box.replaceChildren();
+            histTools.classList.remove('show');
+          };
+
+          const downloadBlob = (content, mime, filename) => {
+            const url = URL.createObjectURL(new Blob([content], { type: mime }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast(`Downloaded ${filename}`, 'success');
+          };
+
+          downTxt.onclick = () => withLoading(downTxt, 'Downloading...', async () => {
+            const hist = await get();
+            const text = hist.map(
+              m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`
+            ).join('\r\n') || 'No messages in this range.';
+            downloadBlob(text, 'text/plain;charset=utf-8', `chat_${pr.user1}_${pr.user2}.txt`);
+          });
+
+          downCsv.onclick = () => withLoading(downCsv, 'Downloading...', async () => {
+            const hist = await get();
+            const headerRow = ['Timestamp (IST)', 'Sender', 'Sender ID', 'Message'].map(csvCell).join(',');
+            const bodyRows = hist.map(m =>
+              [when(m.created_at), name(m.sender_id), m.sender_id, m.body].map(csvCell).join(',')
+            );
+            const csv = [headerRow, ...bodyRows].join('\r\n');
+            downloadBlob(csv, 'text/csv;charset=utf-8', `chat_${pr.user1}_${pr.user2}.csv`);
+          });
+
+          pairCards.push({ el: pairBox, key: title.toLowerCase() });
+        }
+
+        cSearch.oninput = () => {
+          const q = cSearch.value.trim().toLowerCase();
+          pairCards.forEach(p => { p.el.style.display = p.key.includes(q) ? '' : 'none'; });
+        };
+      }
+    }
+
+    function start() {
+      !token ? showLogin() : admin ? showAdmin() : showChat();
+    }
+
+    start();
+  </script>
+</body>
+</html>
