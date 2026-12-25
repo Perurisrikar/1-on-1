@@ -1,134 +1,706 @@
 <!doctype html>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Messages</title>
-<style>
-:root{color-scheme:light dark}
-body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}
-input,select,button{font:inherit;padding:8px}
-button{background:#1f6f5c;color:#fff;border:0;border-radius:6px;cursor:pointer}
-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.note{border-left:4px solid #c98a00;padding-left:8px}
-#box{height:55vh;overflow-y:auto}
-.msg{padding:6px 10px;margin:6px 0;border-radius:10px;background:#8883;white-space:pre-wrap;overflow-wrap:anywhere}
-small{display:block;opacity:.7;font-size:12px}
-</style>
-<p class="note">Chats here are not private. The admin can read and download every message.</p>
-<main id="app"></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
-// Paste from Supabase > Project Settings > API. Use the anon / publishable key, NEVER service_role.
-const db = supabase.createClient('https://wfmawgmnwedtgxixzhih.supabase.co', 'sb_publishable_TLxOKhyCSO82gb4WTM7PaA_fDDaTZ0j');
-let token = sessionStorage.getItem('token'), admin = sessionStorage.getItem('admin') === '1', timer;
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Messages</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
 
-async function rpc(name, args = {}) {
-  const { data, error } = await db.rpc(name, args);
-  if (error) {
-    if (error.message.includes('log in again')) leave();
-    else alert(error.message);
-    throw error;
-  }
-  return data;
-}
-function el(tag, text, parent = app) {
-  const e = document.createElement(tag);
-  if (text != null) e.textContent = text;
-  parent.append(e);
-  return e;
-}
-function input(form, placeholder, type = 'text') {
-  const i = el('input', null, form);
-  i.placeholder = placeholder; i.type = type; i.required = true;
-  return i;
-}
-const when = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
-function bubble(box, who, m) { el('small', when(m.created_at), el('div', who + ': ' + m.body, box)); box.lastChild.className = 'msg'; }
-function leave() { clearInterval(timer); sessionStorage.clear(); token = null; showLogin(); }
-function header(title) {
-  clearInterval(timer); app.replaceChildren(); el('h1', title);
-  if (token) el('button', 'Log out').onclick = () => { db.rpc('tk_logout', { p_tok: token }).then(); leave(); };
-}
+    * {
+      box-sizing: border-box;
+    }
 
-function showLogin() {
-  header('Log in');
-  const f = el('form'), u = input(f, 'Username'), p = input(f, 'Password', 'password');
-  el('button', 'Log in', f);
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const r = await rpc('tk_login', { p_user: u.value.trim(), p_pass: p.value });
-    if (!r) return alert('Wrong username or password.');
-    token = r.token; admin = r.admin;
-    sessionStorage.setItem('token', token); sessionStorage.setItem('admin', admin ? '1' : '0');
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      background: linear-gradient(180deg, #eff6ff 0%, var(--bg) 260px);
+      color: var(--text);
+      padding: 20px 16px 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      transition: max-width 0.2s ease;
+    }
+
+    .container.is-admin {
+      max-width: 980px;
+    }
+
+    .container.is-login {
+      max-width: 420px;
+      margin-top: 6vh;
+    }
+
+    /* Notice Banner */
+    .note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      padding: 12px 16px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      border-left: 4px solid var(--blue);
+      border-radius: 10px;
+      color: #1e3a8a;
+      font-size: 13.5px;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 16px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e3a8a;
+    }
+
+    /* Form Controls */
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .stack-form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    input,
+    select {
+      font: inherit;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-width: 0;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: var(--blue);
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--blue-hover);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-secondary {
+      background: var(--surface);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    button.btn-secondary:hover {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+    }
+
+    button.btn-logout {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border);
+      padding: 8px 14px;
+      font-size: 13.5px;
+    }
+
+    button.btn-logout:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    /* Login Card */
+    .login-card h1 {
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    .login-subtitle {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Chat View */
+    .chat-card {
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-status {
+      margin: 0;
+      padding: 14px 20px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 14.5px;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: inline-block;
+    }
+
+    #box {
+      height: 56vh;
+      min-height: 320px;
+      overflow-y: auto;
+      padding: 18px 20px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+      font-size: 14.5px;
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .msg.mine {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-sender {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: var(--blue);
+    }
+
+    .msg.mine .msg-sender {
+      color: #dbeafe;
+    }
+
+    .msg small {
+      display: block;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .msg.mine small {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .chat-composer {
+      padding: 14px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-wrap: nowrap;
+    }
+
+    .chat-composer input {
+      flex: 1;
+    }
+
+    /* Admin Dashboard */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .admin-grid .card {
+      margin-bottom: 0;
+    }
+
+    .admin-grid input,
+    .admin-grid select {
+      flex: 1 1 130px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--blue-soft);
+      color: #1e3a8a;
+      font-weight: 600;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--blue-border);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-soft);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background: var(--surface-soft);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .pair-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .pair-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .history-box {
+      margin-top: 12px;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-box:not(:empty) {
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .empty-text {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px 10px 28px;
+      }
+      .topbar,
+      .card {
+        padding: 16px;
+      }
+      .msg {
+        max-width: 88%;
+      }
+      .chat-composer {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="wrap">
+    <p class="note">Chats here are not private. The admin can read and download every message.</p>
+    <main id="app"></main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+    // Paste from Supabase > Project Settings > API. Use the anon / publishable key, NEVER service_role.
+    const db = supabase.createClient(
+      'https://wfmawgmnwedtgxixzhih.supabase.co',
+      'sb_publishable_oGeFcOeq9s5qO-GlpF9nyQ_lkGv_xWJ'
+    );
+
+    const wrap = document.getElementById('wrap');
+    const app = document.getElementById('app');
+
+    let token = sessionStorage.getItem('token');
+    let admin = sessionStorage.getItem('admin') === '1';
+    let timer;
+
+    async function rpc(name, args = {}) {
+      const { data, error } = await db.rpc(name, args);
+      if (error) {
+        if (error.message.includes('log in again')) leave();
+        else alert(error.message);
+        throw error;
+      }
+      return data;
+    }
+
+    function el(tag, text, parent = app, className = '') {
+      const e = document.createElement(tag);
+      if (text != null) e.textContent = text;
+      if (className) e.className = className;
+      parent.append(e);
+      return e;
+    }
+
+    function input(form, placeholder, type = 'text') {
+      const i = el('input', null, form);
+      i.placeholder = placeholder;
+      i.type = type;
+      i.required = true;
+      return i;
+    }
+
+    const when = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+    function bubble(box, who, m, isMine = false) {
+      const card = el('div', null, box, isMine ? 'msg mine' : 'msg');
+      el('span', who, card, 'msg-sender');
+      el('div', m.body, card);
+      el('small', when(m.created_at), card);
+    }
+
+    function leave() {
+      clearInterval(timer);
+      sessionStorage.clear();
+      token = null;
+      admin = false;
+      showLogin();
+    }
+
+    function header(title, badgeText = '') {
+      clearInterval(timer);
+      app.replaceChildren();
+      const bar = el('div', null, app, 'topbar');
+      const left = el('div', null, bar, 'topbar-left');
+      el('h1', title, left);
+      if (badgeText) el('span', badgeText, left, 'badge');
+      if (token) {
+        const btn = el('button', 'Log out', bar, 'btn-logout');
+        btn.onclick = () => {
+          db.rpc('tk_logout', { p_tok: token }).then();
+          leave();
+        };
+      }
+    }
+
+    function showLogin() {
+      clearInterval(timer);
+      app.replaceChildren();
+      wrap.className = 'container is-login';
+
+      const card = el('section', null, app, 'card login-card');
+      el('h1', 'Log in', card);
+      el('p', 'Sign in with your username and password to continue.', card, 'login-subtitle');
+
+      const f = el('form', null, card, 'stack-form');
+      const u = input(f, 'Username');
+      const p = input(f, 'Password', 'password');
+      el('button', 'Log in', f);
+
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const r = await rpc('tk_login', { p_user: u.value.trim(), p_pass: p.value });
+        if (!r) return alert('Wrong username or password.');
+        token = r.token;
+        admin = r.admin;
+        sessionStorage.setItem('token', token);
+        sessionStorage.setItem('admin', admin ? '1' : '0');
+        start();
+      };
+    }
+
+    function showChat() {
+      wrap.className = 'container';
+      header('Messages', 'User');
+
+      const card = el('section', null, app, 'card chat-card');
+      const who = el('p', 'Loading chat...', card, 'chat-status');
+      const box = el('div', null, card);
+      box.id = 'box';
+
+      const f = el('form', null, card, 'chat-composer');
+      const m = input(f, 'Type a message...');
+      m.maxLength = 2000;
+      el('button', 'Send', f);
+
+      let last = 0, busy = false;
+      async function load() {
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+          const d = await rpc('tk_inbox', { p_tok: token, p_after: last });
+          who.textContent = d.name ? 'Chatting with ' + d.name : 'No one is linked to you yet.';
+          for (const x of d.messages) {
+            const isMine = x.sender_id === d.me;
+            bubble(box, isMine ? 'You' : d.name, x, isMine);
+            last = x.id;
+          }
+          if (d.messages.length) box.scrollTop = box.scrollHeight;
+        } finally {
+          busy = false;
+        }
+      }
+
+      f.onsubmit = async e => {
+        e.preventDefault();
+        await rpc('tk_send', { p_tok: token, p_body: m.value });
+        m.value = '';
+        load();
+      };
+
+      load();
+      timer = setInterval(load, 4000);
+    }
+
+    async function showAdmin() {
+      const { users, pairs } = await rpc('tk_admin', { p_tok: token });
+      wrap.className = 'container is-admin';
+      header('Admin Dashboard', 'Admin');
+
+      const name = id => users.find(u => u.id === id)?.username;
+
+      // Top 2-column grid: Add User & Link Users
+      const grid = el('div', null, app, 'admin-grid');
+
+      const addCard = el('section', null, grid, 'card');
+      el('h2', 'Add user', addCard);
+      const f = el('form', null, addCard);
+      const u = input(f, 'Username');
+      const p = input(f, 'Password');
+      el('button', 'Add user', f);
+      f.onsubmit = async e => {
+        e.preventDefault();
+        await rpc('tk_add_user', { p_tok: token, p_user: u.value, p_pass: p.value });
+        showAdmin();
+      };
+
+      const linkCard = el('section', null, grid, 'card');
+      el('h2', 'Link two users', linkCard);
+      const l = el('form', null, linkCard);
+      const [a, b] = [0, 1].map(() => {
+        const s = el('select', null, l);
+        users.forEach(x => {
+          el('option', x.id + ' - ' + x.username, s).value = x.id;
+        });
+        return s;
+      });
+      el('button', 'Link users', l);
+      l.onsubmit = async e => {
+        e.preventDefault();
+        await rpc('tk_link', { p_tok: token, p_a: +a.value, p_b: +b.value });
+        showAdmin();
+      };
+
+      // All Users Table
+      const usersCard = el('section', null, app, 'card');
+      el('h2', `All users (${users.length})`, usersCard);
+      if (!users.length) {
+        el('p', 'No users yet.', usersCard, 'empty-text');
+      } else {
+        const tableWrap = el('div', null, usersCard, 'table-wrap');
+        const table = el('table', null, tableWrap);
+        const thead = el('thead', null, table);
+        const headRow = el('tr', null, thead);
+        ['ID', 'Username', 'Password'].forEach(col => el('th', col, headRow));
+
+        const tbody = el('tbody', null, table);
+        users.forEach(x => {
+          const tr = el('tr', null, tbody);
+          el('td', x.id, tr);
+          el('td', x.username, tr);
+          const passTd = el('td', null, tr);
+          el('span', x.password, passTd, 'mono');
+        });
+      }
+
+      // Chats Section
+      const chatsCard = el('section', null, app, 'card');
+      el('h2', `Chats (${pairs.length})`, chatsCard);
+
+      if (!pairs.length) {
+        el('p', 'No linked user chats yet.', chatsCard, 'empty-text');
+      }
+
+      for (const pr of pairs) {
+        const pairBox = el('div', null, chatsCard, 'pair-card');
+        el('h3', `ID ${pr.user1} (${name(pr.user1)}) and ID ${pr.user2} (${name(pr.user2)})`, pairBox);
+
+        const row = el('form', null, pairBox);
+        const from = el('input', null, el('label', 'From ', row));
+        const to = el('input', null, el('label', 'To ', row));
+        from.type = to.type = 'date';
+
+        const view = el('button', 'View', row);
+        const down = el('button', 'Download .txt', row, 'btn-secondary');
+        view.type = down.type = 'button';
+
+        const box = el('div', null, pairBox, 'history-box');
+
+        const get = () => rpc('tk_history', {
+          p_tok: token,
+          p_pair: pr.id,
+          p_from: from.value || null,
+          p_to: to.value || null
+        });
+
+        view.onclick = async () => {
+          const rows = await get();
+          box.replaceChildren();
+          if (!rows.length) el('p', 'No messages in this range.', box, 'empty-text');
+          rows.forEach(m => bubble(box, name(m.sender_id), m, m.sender_id === pr.user1));
+        };
+
+        down.onclick = async () => {
+          const rows = await get();
+          const text = rows.map(
+            m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`
+          ).join('\r\n') || 'No messages in this range.';
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+          link.download = `chat_${pr.user1}_${pr.user2}.txt`;
+          link.click();
+        };
+      }
+    }
+
+    function start() {
+      !token ? showLogin() : admin ? showAdmin() : showChat();
+    }
+
     start();
-  };
-}
-
-function showChat() {
-  header('Chat');
-  const who = el('p'), box = el('div'), f = el('form'), m = input(f, 'Message');
-  box.id = 'box'; m.maxLength = 2000; el('button', 'Send', f);
-  let last = 0, busy = false;
-  async function load() {
-    if (busy || document.hidden) return;
-    busy = true;
-    try {
-      const d = await rpc('tk_inbox', { p_tok: token, p_after: last });
-      who.textContent = d.name ? 'Chatting with ' + d.name : 'No one is linked to you yet.';
-      for (const x of d.messages) { bubble(box, x.sender_id === d.me ? 'You' : d.name, x); last = x.id; }
-      if (d.messages.length) box.scrollTop = box.scrollHeight;
-    } finally { busy = false; }
-  }
-  f.onsubmit = async e => {
-    e.preventDefault();
-    await rpc('tk_send', { p_tok: token, p_body: m.value });
-    m.value = ''; load();
-  };
-  load(); timer = setInterval(load, 4000);
-}
-
-async function showAdmin() {
-  const { users, pairs } = await rpc('tk_admin', { p_tok: token });
-  header('Admin');
-  const name = id => users.find(u => u.id === id)?.username;
-  el('h2', 'Add user');
-  const f = el('form'), u = input(f, 'Username'), p = input(f, 'Password');
-  el('button', 'Add user', f);
-  f.onsubmit = async e => { e.preventDefault(); await rpc('tk_add_user', { p_tok: token, p_user: u.value, p_pass: p.value }); showAdmin(); };
-  el('h2', 'Link two users');
-  const l = el('form'), [a, b] = [0, 1].map(() => {
-    const s = el('select', null, l);
-    users.forEach(x => el('option', x.id + ' - ' + x.username, s).value = x.id);
-    return s;
-  });
-  el('button', 'Link users', l);
-  l.onsubmit = async e => { e.preventDefault(); await rpc('tk_link', { p_tok: token, p_a: +a.value, p_b: +b.value }); showAdmin(); };
-  el('h2', 'All users');
-  users.forEach(x => el('p', x.id + ' | ' + x.username + ' | ' + x.password));
-
-  el('h2', 'Chats');
-  for (const pr of pairs) {
-    el('h3', `ID ${pr.user1} (${name(pr.user1)}) and ID ${pr.user2} (${name(pr.user2)})`);
-    const row = el('form');
-    const from = el('input', null, el('label', 'From ', row)), to = el('input', null, el('label', 'To ', row));
-    from.type = to.type = 'date';
-    const view = el('button', 'View', row), down = el('button', 'Download .txt', row), box = el('div');
-    view.type = down.type = 'button';
-    const get = () => rpc('tk_history', { p_tok: token, p_pair: pr.id, p_from: from.value || null, p_to: to.value || null });
-    view.onclick = async () => {
-      const rows = await get();
-      box.replaceChildren();
-      if (!rows.length) el('p', 'No messages in this range.', box);
-      rows.forEach(m => bubble(box, name(m.sender_id), m));
-    };
-    down.onclick = async () => {
-      const rows = await get();
-      const text = rows.map(m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`).join('\r\n') || 'No messages in this range.';
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-      link.download = `chat_${pr.user1}_${pr.user2}.txt`;
-      link.click();
-    };
-  }
-}
-function start() { !token ? showLogin() : admin ? showAdmin() : showChat(); }
-start();
-</script>
+  </script>
+</body>
+</html>
