@@ -16,13 +16,14 @@
       --text: #0f172a;
       --text-muted: #64748b;
       --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
       --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -35,19 +36,12 @@
 
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
       transition: max-width 0.2s ease;
     }
-
-    .container.is-admin {
-      max-width: 980px;
-    }
-
-    .container.is-login {
-      max-width: 420px;
-      margin-top: 6vh;
-    }
+    .container.is-admin { max-width: 1020px; }
+    .container.is-login { max-width: 420px; margin-top: 6vh; }
 
     /* Notice Banner */
     .note {
@@ -64,7 +58,7 @@
       font-size: 13.5px;
     }
 
-    /* Cards & Layout */
+    /* Cards & Topbar */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -87,11 +81,7 @@
       box-shadow: var(--shadow);
     }
 
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
 
     .badge {
       display: inline-flex;
@@ -102,45 +92,27 @@
       color: var(--blue);
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.02em;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text);
-    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+    h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #1e3a8a; }
 
-    h2 {
-      margin: 0 0 14px;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    h3 {
-      margin: 0 0 12px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #1e3a8a;
-    }
-
-    /* Form Controls */
-    form {
+    .section-head {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
     }
+    .section-head h2 { margin: 0; }
 
-    .stack-form {
-      flex-direction: column;
-      align-items: stretch;
-    }
+    /* Forms & Inputs */
+    form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .stack-form { flex-direction: column; align-items: stretch; }
 
-    input,
-    select {
+    input, select, textarea {
       font: inherit;
       padding: 10px 13px;
       border: 1px solid var(--border);
@@ -152,13 +124,49 @@
       min-width: 0;
     }
 
-    input:focus,
-    select:focus {
+    input:focus, select:focus, textarea:focus {
       border-color: var(--blue);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
 
-    label {
+    .search-input {
+      width: 240px;
+      max-width: 100%;
+      padding: 8px 12px;
+      font-size: 13.5px;
+    }
+
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input { width: 100%; padding-right: 64px; }
+    .pass-toggle {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      color: var(--blue);
+      border: 0;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 6px;
+    }
+    .pass-toggle:hover { background: var(--blue-soft); }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-label input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+
+    label.date-label {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -176,27 +184,34 @@
       background: var(--blue);
       color: #ffffff;
       cursor: pointer;
-      transition: background 0.15s, transform 0.05s, border-color 0.15s;
+      transition: background 0.15s, transform 0.05s, border-color 0.15s, opacity 0.15s;
       white-space: nowrap;
     }
-
-    button:hover {
-      background: var(--blue-hover);
-    }
-
-    button:active {
-      transform: translateY(1px);
-    }
+    button:hover:not(:disabled) { background: var(--blue-hover); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     button.btn-secondary {
       background: var(--surface);
       color: var(--blue);
       border-color: var(--blue-border);
     }
-
-    button.btn-secondary:hover {
+    button.btn-secondary:hover:not(:disabled) {
       background: var(--blue-soft);
       border-color: var(--blue);
+    }
+
+    button.btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+    button.btn-ghost:hover:not(:disabled) {
+      background: var(--surface);
+      color: var(--blue);
+      border-color: var(--blue-border);
     }
 
     button.btn-logout {
@@ -206,24 +221,15 @@
       padding: 8px 14px;
       font-size: 13.5px;
     }
-
-    button.btn-logout:hover {
-      background: #fee2e2;
-      color: #b91c1c;
+    button.btn-logout:hover:not(:disabled) {
+      background: var(--danger-soft);
+      color: var(--danger);
       border-color: #fecaca;
     }
 
-    /* Login Card */
-    .login-card h1 {
-      font-size: 22px;
-      margin-bottom: 4px;
-    }
-
-    .login-subtitle {
-      margin: 0 0 18px;
-      color: var(--text-muted);
-      font-size: 14px;
-    }
+    /* Login */
+    .login-card h1 { font-size: 22px; margin-bottom: 4px; }
+    .login-subtitle { margin: 0 0 18px; color: var(--text-muted); font-size: 14px; }
 
     /* Chat View */
     .chat-card {
@@ -245,15 +251,15 @@
       align-items: center;
       gap: 8px;
     }
-
     .chat-status::before {
       content: "";
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--blue);
-      display: inline-block;
     }
+
+    .chat-body-wrap { position: relative; }
 
     #box {
       height: 56vh;
@@ -264,6 +270,32 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .new-msg-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      display: none;
+      z-index: 5;
+    }
+    .new-msg-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    .date-divider {
+      align-self: center;
+      margin: 8px 0 4px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      color: #1e40af;
+      font-size: 11.5px;
+      font-weight: 600;
     }
 
     .msg {
@@ -281,7 +313,6 @@
       border-bottom-left-radius: 4px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
-
     .msg.mine {
       align-self: flex-end;
       background: var(--blue);
@@ -290,7 +321,6 @@
       border-bottom-left-radius: 14px;
       border-bottom-right-radius: 4px;
     }
-
     .msg-sender {
       display: block;
       font-size: 11.5px;
@@ -298,32 +328,45 @@
       margin-bottom: 3px;
       color: var(--blue);
     }
-
-    .msg.mine .msg-sender {
-      color: #dbeafe;
-    }
-
+    .msg.mine .msg-sender { color: #dbeafe; }
     .msg small {
       display: block;
       margin-top: 5px;
       font-size: 11px;
       color: var(--text-muted);
     }
-
-    .msg.mine small {
-      color: rgba(255, 255, 255, 0.8);
-    }
+    .msg.mine small { color: rgba(255, 255, 255, 0.8); }
 
     .chat-composer {
-      padding: 14px 16px;
+      padding: 12px 16px;
       background: var(--surface);
       border-top: 1px solid var(--border);
       flex-wrap: nowrap;
+      align-items: flex-end;
     }
-
-    .chat-composer input {
+    .composer-field {
       flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
     }
+    .chat-composer textarea {
+      width: 100%;
+      resize: none;
+      min-height: 42px;
+      max-height: 120px;
+      line-height: 1.4;
+      overflow-y: auto;
+    }
+    .composer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+    .char-count.warn { color: var(--danger); font-weight: 600; }
 
     /* Admin Dashboard */
     .admin-grid {
@@ -332,29 +375,15 @@
       gap: 18px;
       margin-bottom: 18px;
     }
-
-    .admin-grid .card {
-      margin-bottom: 0;
-    }
-
-    .admin-grid input,
-    .admin-grid select {
-      flex: 1 1 130px;
-    }
+    .admin-grid .card { margin-bottom: 0; }
+    .admin-grid input, .admin-grid select { flex: 1 1 130px; }
 
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
     }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-      text-align: left;
-    }
-
+    table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
     th {
       background: var(--blue-soft);
       color: #1e3a8a;
@@ -362,28 +391,24 @@
       padding: 11px 14px;
       border-bottom: 1px solid var(--blue-border);
     }
-
-    td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    tr:last-child td {
-      border-bottom: 0;
-    }
-
-    tbody tr:hover {
-      background: var(--surface-soft);
-    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-soft); }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
       background: var(--surface-soft);
-      padding: 2px 6px;
-      border-radius: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
       border: 1px solid var(--border);
     }
+    .pass-mask {
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .pass-mask:hover { background: var(--blue-soft); border-color: var(--blue-border); }
 
     .pair-card {
       background: var(--surface-soft);
@@ -392,20 +417,23 @@
       padding: 16px;
       margin-bottom: 14px;
     }
+    .pair-card:last-child { margin-bottom: 0; }
 
-    .pair-card:last-child {
-      margin-bottom: 0;
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
     .history-box {
       margin-top: 12px;
-      max-height: 320px;
+      max-height: 340px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-
     .history-box:not(:empty) {
       padding: 14px;
       background: var(--surface);
@@ -413,26 +441,45 @@
       border-radius: 10px;
     }
 
-    .empty-text {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 14px;
+    .empty-text { margin: 0; color: var(--text-muted); font-size: 14px; }
+
+    /* Toast Notifications */
+    #toasts {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 9999;
+      max-width: 340px;
+    }
+    .toast {
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #ffffff;
+      background: #1e293b;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      animation: toast-in 0.2s ease;
+    }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    .toast.info { background: var(--blue); }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @media (max-width: 600px) {
-      body {
-        padding: 12px 10px 28px;
-      }
-      .topbar,
-      .card {
-        padding: 16px;
-      }
-      .msg {
-        max-width: 88%;
-      }
-      .chat-composer {
-        padding: 10px;
-      }
+      body { padding: 12px 10px 28px; }
+      .topbar, .card { padding: 16px; }
+      .msg { max-width: 88%; }
+      .chat-composer { padding: 10px; }
+      .search-input { width: 100%; }
+      #toasts { left: 12px; right: 12px; bottom: 12px; max-width: none; }
     }
   </style>
 </head>
@@ -441,6 +488,7 @@
     <p class="note">Chats here are not private. The admin can read and download every message.</p>
     <main id="app"></main>
   </div>
+  <div id="toasts" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script>
@@ -452,16 +500,42 @@
 
     const wrap = document.getElementById('wrap');
     const app = document.getElementById('app');
+    const toasts = document.getElementById('toasts');
 
-    let token = sessionStorage.getItem('token');
-    let admin = sessionStorage.getItem('admin') === '1';
+    const getStored = k => localStorage.getItem(k) ?? sessionStorage.getItem(k);
+    let token = getStored('token');
+    let admin = getStored('admin') === '1';
     let timer;
+
+    function toast(msg, type = 'info') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      toasts.append(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    async function withLoading(btn, loadingText, fn) {
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = loadingText;
+      try {
+        return await fn();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
 
     async function rpc(name, args = {}) {
       const { data, error } = await db.rpc(name, args);
       if (error) {
-        if (error.message.includes('log in again')) leave();
-        else alert(error.message);
+        if (error.message.includes('log in again')) {
+          toast('Session expired. Please log in again.', 'error');
+          leave();
+        } else {
+          toast(error.message, 'error');
+        }
         throw error;
       }
       return data;
@@ -483,17 +557,41 @@
       return i;
     }
 
-    const when = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const IST = 'Asia/Kolkata';
+    const when = t => new Date(t).toLocaleString('en-IN', { timeZone: IST });
+    const timeOnly = t => new Date(t).toLocaleTimeString('en-IN', { timeZone: IST, hour: '2-digit', minute: '2-digit' });
+    const isoDateIST = (d = new Date()) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: IST }).format(d);
 
-    function bubble(box, who, m, isMine = false) {
+    function dayLabel(t) {
+      const key = isoDateIST(new Date(t));
+      const today = isoDateIST(new Date());
+      const yest = isoDateIST(new Date(Date.now() - 86400000));
+      if (key === today) return 'Today';
+      if (key === yest) return 'Yesterday';
+      return new Date(t).toLocaleDateString('en-IN', {
+        timeZone: IST, day: 'numeric', month: 'short', year: 'numeric'
+      });
+    }
+
+    function bubble(box, who, m, isMine = false, dayState = null) {
+      if (dayState) {
+        const key = isoDateIST(new Date(m.created_at));
+        if (dayState.last !== key) {
+          el('div', dayLabel(m.created_at), box, 'date-divider');
+          dayState.last = key;
+        }
+      }
       const card = el('div', null, box, isMine ? 'msg mine' : 'msg');
       el('span', who, card, 'msg-sender');
       el('div', m.body, card);
-      el('small', when(m.created_at), card);
+      el('small', timeOnly(m.created_at), card).title = when(m.created_at);
     }
 
     function leave() {
       clearInterval(timer);
+      localStorage.removeItem('token');
+      localStorage.removeItem('admin');
       sessionStorage.clear();
       token = null;
       admin = false;
@@ -511,6 +609,7 @@
         const btn = el('button', 'Log out', bar, 'btn-logout');
         btn.onclick = () => {
           db.rpc('tk_logout', { p_tok: token }).then();
+          toast('Logged out.', 'info');
           leave();
         };
       }
@@ -527,18 +626,39 @@
 
       const f = el('form', null, card, 'stack-form');
       const u = input(f, 'Username');
-      const p = input(f, 'Password', 'password');
-      el('button', 'Log in', f);
+      u.autocomplete = 'username';
+
+      const passWrap = el('div', null, f, 'pass-wrap');
+      const p = input(passWrap, 'Password', 'password');
+      p.autocomplete = 'current-password';
+      const toggle = el('button', 'Show', passWrap, 'pass-toggle');
+      toggle.type = 'button';
+      toggle.onclick = () => {
+        const show = p.type === 'password';
+        p.type = show ? 'text' : 'password';
+        toggle.textContent = show ? 'Hide' : 'Show';
+      };
+
+      const remLabel = el('label', null, f, 'check-label');
+      const rem = el('input', null, remLabel);
+      rem.type = 'checkbox';
+      remLabel.append('Remember me on this device');
+
+      const submitBtn = el('button', 'Log in', f);
 
       f.onsubmit = async e => {
         e.preventDefault();
-        const r = await rpc('tk_login', { p_user: u.value.trim(), p_pass: p.value });
-        if (!r) return alert('Wrong username or password.');
-        token = r.token;
-        admin = r.admin;
-        sessionStorage.setItem('token', token);
-        sessionStorage.setItem('admin', admin ? '1' : '0');
-        start();
+        await withLoading(submitBtn, 'Logging in...', async () => {
+          const r = await rpc('tk_login', { p_user: u.value.trim(), p_pass: p.value });
+          if (!r) return toast('Wrong username or password.', 'error');
+          token = r.token;
+          admin = r.admin;
+          const store = rem.checked ? localStorage : sessionStorage;
+          store.setItem('token', token);
+          store.setItem('admin', admin ? '1' : '0');
+          toast('Welcome back!', 'success');
+          start();
+        });
       };
     }
 
@@ -548,27 +668,76 @@
 
       const card = el('section', null, app, 'card chat-card');
       const who = el('p', 'Loading chat...', card, 'chat-status');
-      const box = el('div', null, card);
+
+      const bodyWrap = el('div', null, card, 'chat-body-wrap');
+      const box = el('div', null, bodyWrap);
       box.id = 'box';
 
+      const newBtn = el('button', 'New messages ↓', bodyWrap, 'new-msg-btn');
+      newBtn.type = 'button';
+      newBtn.onclick = () => {
+        box.scrollTop = box.scrollHeight;
+        newBtn.classList.remove('show');
+      };
+
+      box.onscroll = () => {
+        if (box.scrollHeight - box.scrollTop - box.clientHeight < 40) {
+          newBtn.classList.remove('show');
+        }
+      };
+
       const f = el('form', null, card, 'chat-composer');
-      const m = input(f, 'Type a message...');
+      const field = el('div', null, f, 'composer-field');
+      const m = el('textarea', null, field);
+      m.placeholder = 'Type a message...';
       m.maxLength = 2000;
-      el('button', 'Send', f);
+      m.rows = 1;
+      m.required = true;
+
+      const meta = el('div', null, field, 'composer-meta');
+      el('span', 'Enter to send • Shift+Enter for new line', meta);
+      const count = el('span', '0 / 2000', meta, 'char-count');
+
+      const sendBtn = el('button', 'Send', f);
+
+      function autoResize() {
+        m.style.height = 'auto';
+        m.style.height = Math.min(m.scrollHeight, 120) + 'px';
+        count.textContent = `${m.value.length} / 2000`;
+        count.classList.toggle('warn', m.value.length > 1800);
+      }
+      m.addEventListener('input', autoResize);
+      m.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (m.value.trim()) f.requestSubmit();
+        }
+      });
 
       let last = 0, busy = false;
+      const dayState = { last: null };
+
       async function load() {
         if (busy || document.hidden) return;
         busy = true;
         try {
+          const isFirst = last === 0;
+          const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
           const d = await rpc('tk_inbox', { p_tok: token, p_after: last });
           who.textContent = d.name ? 'Chatting with ' + d.name : 'No one is linked to you yet.';
           for (const x of d.messages) {
             const isMine = x.sender_id === d.me;
-            bubble(box, isMine ? 'You' : d.name, x, isMine);
+            bubble(box, isMine ? 'You' : d.name, x, isMine, dayState);
             last = x.id;
           }
-          if (d.messages.length) box.scrollTop = box.scrollHeight;
+          if (d.messages.length) {
+            if (isFirst || atBottom) {
+              box.scrollTop = box.scrollHeight;
+              newBtn.classList.remove('show');
+            } else {
+              newBtn.classList.add('show');
+            }
+          }
         } finally {
           busy = false;
         }
@@ -576,9 +745,15 @@
 
       f.onsubmit = async e => {
         e.preventDefault();
-        await rpc('tk_send', { p_tok: token, p_body: m.value });
-        m.value = '';
-        load();
+        const body = m.value.trim();
+        if (!body) return;
+        await withLoading(sendBtn, 'Sending...', async () => {
+          await rpc('tk_send', { p_tok: token, p_body: body });
+          m.value = '';
+          autoResize();
+          await load();
+          box.scrollTop = box.scrollHeight;
+        });
       };
 
       load();
@@ -590,9 +765,9 @@
       wrap.className = 'container is-admin';
       header('Admin Dashboard', 'Admin');
 
-      const name = id => users.find(u => u.id === id)?.username;
+      const name = id => users.find(u => u.id === id)?.username ?? 'Unknown';
 
-      // Top 2-column grid: Add User & Link Users
+      // Top Grid: Add User & Link Users
       const grid = el('div', null, app, 'admin-grid');
 
       const addCard = el('section', null, grid, 'card');
@@ -600,11 +775,14 @@
       const f = el('form', null, addCard);
       const u = input(f, 'Username');
       const p = input(f, 'Password');
-      el('button', 'Add user', f);
+      const addBtn = el('button', 'Add user', f);
       f.onsubmit = async e => {
         e.preventDefault();
-        await rpc('tk_add_user', { p_tok: token, p_user: u.value, p_pass: p.value });
-        showAdmin();
+        await withLoading(addBtn, 'Adding...', async () => {
+          await rpc('tk_add_user', { p_tok: token, p_user: u.value.trim(), p_pass: p.value });
+          toast(`User "${u.value.trim()}" added.`, 'success');
+          await showAdmin();
+        });
       };
 
       const linkCard = el('section', null, grid, 'card');
@@ -613,85 +791,147 @@
       const [a, b] = [0, 1].map(() => {
         const s = el('select', null, l);
         users.forEach(x => {
-          el('option', x.id + ' - ' + x.username, s).value = x.id;
+          el('option', `${x.id} - ${x.username}`, s).value = x.id;
         });
         return s;
       });
-      el('button', 'Link users', l);
+      const linkBtn = el('button', 'Link users', l);
       l.onsubmit = async e => {
         e.preventDefault();
-        await rpc('tk_link', { p_tok: token, p_a: +a.value, p_b: +b.value });
-        showAdmin();
+        await withLoading(linkBtn, 'Linking...', async () => {
+          await rpc('tk_link', { p_tok: token, p_a: +a.value, p_b: +b.value });
+          toast('Users linked successfully.', 'success');
+          await showAdmin();
+        });
       };
 
-      // All Users Table
+      // All Users Table + Live Search
       const usersCard = el('section', null, app, 'card');
-      el('h2', `All users (${users.length})`, usersCard);
+      const uHead = el('div', null, usersCard, 'section-head');
+      el('h2', `All users (${users.length})`, uHead);
+
       if (!users.length) {
         el('p', 'No users yet.', usersCard, 'empty-text');
       } else {
+        const uSearch = el('input', null, uHead, 'search-input');
+        uSearch.type = 'search';
+        uSearch.placeholder = 'Search by ID or username...';
+
         const tableWrap = el('div', null, usersCard, 'table-wrap');
         const table = el('table', null, tableWrap);
         const thead = el('thead', null, table);
         const headRow = el('tr', null, thead);
-        ['ID', 'Username', 'Password'].forEach(col => el('th', col, headRow));
+        ['ID', 'Username', 'Password (click to reveal)'].forEach(col => el('th', col, headRow));
 
         const tbody = el('tbody', null, table);
-        users.forEach(x => {
+        const rows = users.map(x => {
           const tr = el('tr', null, tbody);
           el('td', x.id, tr);
           el('td', x.username, tr);
           const passTd = el('td', null, tr);
-          el('span', x.password, passTd, 'mono');
+          const mask = el('span', '••••••••', passTd, 'mono pass-mask');
+          mask.title = 'Click to show/hide password';
+          let revealed = false;
+          mask.onclick = () => {
+            revealed = !revealed;
+            mask.textContent = revealed ? (x.password ?? '(hashed)') : '••••••••';
+          };
+          return { tr, key: `${x.id} ${x.username}`.toLowerCase() };
         });
+
+        uSearch.oninput = () => {
+          const q = uSearch.value.trim().toLowerCase();
+          rows.forEach(r => { r.tr.style.display = r.key.includes(q) ? '' : 'none'; });
+        };
       }
 
-      // Chats Section
+      // Chats Section + Live Search + Date Presets
       const chatsCard = el('section', null, app, 'card');
-      el('h2', `Chats (${pairs.length})`, chatsCard);
+      const cHead = el('div', null, chatsCard, 'section-head');
+      el('h2', `Chats (${pairs.length})`, cHead);
 
       if (!pairs.length) {
         el('p', 'No linked user chats yet.', chatsCard, 'empty-text');
-      }
+      } else {
+        const cSearch = el('input', null, cHead, 'search-input');
+        cSearch.type = 'search';
+        cSearch.placeholder = 'Filter chats by user...';
 
-      for (const pr of pairs) {
-        const pairBox = el('div', null, chatsCard, 'pair-card');
-        el('h3', `ID ${pr.user1} (${name(pr.user1)}) and ID ${pr.user2} (${name(pr.user2)})`, pairBox);
+        const pairCards = [];
 
-        const row = el('form', null, pairBox);
-        const from = el('input', null, el('label', 'From ', row));
-        const to = el('input', null, el('label', 'To ', row));
-        from.type = to.type = 'date';
+        for (const pr of pairs) {
+          const title = `ID ${pr.user1} (${name(pr.user1)}) and ID ${pr.user2} (${name(pr.user2)})`;
+          const pairBox = el('div', null, chatsCard, 'pair-card');
+          el('h3', title, pairBox);
 
-        const view = el('button', 'View', row);
-        const down = el('button', 'Download .txt', row, 'btn-secondary');
-        view.type = down.type = 'button';
+          const presets = el('div', null, pairBox, 'preset-row');
+          const row = el('form', null, pairBox);
+          const from = el('input', null, el('label', 'From ', row, 'date-label'));
+          const to = el('input', null, el('label', 'To ', row, 'date-label'));
+          from.type = to.type = 'date';
 
-        const box = el('div', null, pairBox, 'history-box');
+          const view = el('button', 'View', row);
+          const down = el('button', 'Download .txt', row, 'btn-secondary');
+          const clear = el('button', 'Clear', row, 'btn-ghost');
+          view.type = down.type = clear.type = 'button';
 
-        const get = () => rpc('tk_history', {
-          p_tok: token,
-          p_pair: pr.id,
-          p_from: from.value || null,
-          p_to: to.value || null
-        });
+          const box = el('div', null, pairBox, 'history-box');
 
-        view.onclick = async () => {
-          const rows = await get();
-          box.replaceChildren();
-          if (!rows.length) el('p', 'No messages in this range.', box, 'empty-text');
-          rows.forEach(m => bubble(box, name(m.sender_id), m, m.sender_id === pr.user1));
-        };
+          const get = () => rpc('tk_history', {
+            p_tok: token,
+            p_pair: pr.id,
+            p_from: from.value || null,
+            p_to: to.value || null
+          });
 
-        down.onclick = async () => {
-          const rows = await get();
-          const text = rows.map(
-            m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`
-          ).join('\r\n') || 'No messages in this range.';
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-          link.download = `chat_${pr.user1}_${pr.user2}.txt`;
-          link.click();
+          const loadHistory = () => withLoading(view, 'Loading...', async () => {
+            const hist = await get();
+            box.replaceChildren();
+            if (!hist.length) {
+              el('p', 'No messages in this range.', box, 'empty-text');
+              return;
+            }
+            const dayState = { last: null };
+            hist.forEach(m => bubble(box, name(m.sender_id), m, m.sender_id === pr.user1, dayState));
+          });
+
+          // Quick date presets
+          [
+            ['Today', () => { const t = isoDateIST(); from.value = t; to.value = t; }],
+            ['Last 7 days', () => {
+              from.value = isoDateIST(new Date(Date.now() - 6 * 86400000));
+              to.value = isoDateIST();
+            }],
+            ['All time', () => { from.value = ''; to.value = ''; }]
+          ].forEach(([label, apply]) => {
+            const b = el('button', label, presets, 'btn-ghost');
+            b.type = 'button';
+            b.onclick = () => { apply(); loadHistory(); };
+          });
+
+          view.onclick = loadHistory;
+          clear.onclick = () => box.replaceChildren();
+
+          down.onclick = () => withLoading(down, 'Downloading...', async () => {
+            const hist = await get();
+            const text = hist.map(
+              m => `[${when(m.created_at)}] ${name(m.sender_id)} (ID ${m.sender_id}): ${m.body}`
+            ).join('\r\n') || 'No messages in this range.';
+            const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `chat_${pr.user1}_${pr.user2}.txt`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast(`Downloaded chat_${pr.user1}_${pr.user2}.txt`, 'success');
+          });
+
+          pairCards.push({ el: pairBox, key: title.toLowerCase() });
+        }
+
+        cSearch.oninput = () => {
+          const q = cSearch.value.trim().toLowerCase();
+          pairCards.forEach(p => { p.el.style.display = p.key.includes(q) ? '' : 'none'; });
         };
       }
     }
