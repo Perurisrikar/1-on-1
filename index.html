@@ -1204,6 +1204,12 @@
     const line = document.createElement('div');
     line.className = 'live';
     document.querySelector('.chat-status').after(line);
+    const dots = document.createElement('div');
+    dots.className = 'typing-dots';
+    dots.setAttribute('aria-label', 'Typing');
+    dots.innerHTML = '<i></i><i></i><i></i>';
+    dots.hidden = true;
+    box.parentElement.after(dots);
 
     const s = await rpc('tk_status', { p_tok: token });
     if (!s || !box.isConnected) return;
@@ -1211,7 +1217,7 @@
     let seen = s.seen, lastHere = 0, typingUntil = 0, sentTyping = 0, marked = 0, newestMine = 0, typingTimer;
     const ch = db.channel('tk-' + s.channel, { config: { presence: { key: String(s.me) } } });
     const signal = event => ch.send({ type: 'broadcast', event, payload: {} });
-    const show = () => line.textContent = Date.now() < typingUntil ? 'Typing…' : Date.now() - lastHere < 12000 ? 'Online' : 'Offline';
+    const show = () => (dots.hidden = Date.now() >= typingUntil, line.textContent = Date.now() < typingUntil ? 'Typing…' : Date.now() - lastHere < 12000 ? 'Online' : 'Offline');
     const paint = () => box.querySelectorAll('.msg.mine').forEach(n => n.toggleAttribute('data-seen', +n.dataset.id <= seen));
 
     async function sync() {
@@ -1398,5 +1404,46 @@
   addAttach();
 })();
 </script>
+<style>
+.emoji-big{display:inline-block;font-size:56px;line-height:1.2;width:auto;height:64px;vertical-align:middle;margin-right:4px}
+span.emoji-big{animation:emoji-pop 1.2s ease-in-out 3}
+@keyframes emoji-pop{0%,100%{transform:scale(1)}30%{transform:scale(1.25) rotate(-6deg)}60%{transform:scale(.95) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){span.emoji-big{animation:none}}
+</style>
+<script>
+(() => {
+  const prevBubble = bubble;
+  bubble = (box, who, m, ...rest) => {
+    prevBubble(box, who, m, ...rest);
+    if (!window.Intl || !Intl.Segmenter) return;
+    const parts = [...new Intl.Segmenter().segment(m.body.replace(/\s/g, ''))].map(p => p.segment);
+    if (!parts.length || parts.length > 3 || !parts.every(p => /\p{Extended_Pictographic}/u.test(p))) return;
+    const body = box.lastElementChild.children[1];
+    body.textContent = '';
+    for (const emoji of parts) {
+      // Google's Noto animated emoji; plain emoji with a bounce if none exists
+      const img = el('img', null, body, 'emoji-big');
+      const code = [...emoji].map(c => c.codePointAt(0).toString(16)).join('_');
+      img.alt = emoji;
+      img.onload = () => { if (box.id === 'box') box.scrollTop = box.scrollHeight; };
+      img.onerror = () => {
+        const span = document.createElement('span');
+        span.className = 'emoji-big';
+        span.textContent = emoji;
+        img.replaceWith(span);
+      };
+      img.src = `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.webp`;
+    }
+  };
+})();
+</script>
+<style>
+.typing-dots{display:flex;gap:4px;align-self:flex-start;margin:6px 20px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:14px 14px 14px 4px}
+.typing-dots[hidden]{display:none}
+.typing-dots i{width:8px;height:8px;border-radius:50%;background:var(--text-muted);animation:dot 1.2s infinite}
+.typing-dots i:nth-child(2){animation-delay:.2s}
+.typing-dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+</style>
 </body>
 </html>
