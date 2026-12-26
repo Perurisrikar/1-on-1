@@ -1208,10 +1208,10 @@
     const s = await rpc('tk_status', { p_tok: token });
     if (!s || !box.isConnected) return;
 
-    let seen = s.seen, online = false, typingUntil = 0, sentTyping = 0, marked = 0, newestMine = 0, typingTimer;
+    let seen = s.seen, lastHere = 0, typingUntil = 0, sentTyping = 0, marked = 0, newestMine = 0, typingTimer;
     const ch = db.channel('tk-' + s.channel, { config: { presence: { key: String(s.me) } } });
     const signal = event => ch.send({ type: 'broadcast', event, payload: {} });
-    const show = () => line.textContent = Date.now() < typingUntil ? 'Typing…' : online ? 'Online' : 'Offline';
+    const show = () => line.textContent = Date.now() < typingUntil ? 'Typing…' : Date.now() - lastHere < 12000 ? 'Online' : 'Offline';
     const paint = () => box.querySelectorAll('.msg.mine').forEach(n => n.toggleAttribute('data-seen', +n.dataset.id <= seen));
 
     async function sync() {
@@ -1239,22 +1239,22 @@
         typingUntil = Date.now() + 3000; show();
         clearTimeout(typingTimer); typingTimer = setTimeout(show, 3100);
       })
-      .on('presence', { event: 'sync' }, () => {
-        online = Object.keys(ch.presenceState()).some(k => k !== String(s.me));
-        show();
-      })
+      // The other user sends 'here' every 5s while their chat is visible
+      .on('broadcast', { event: 'here' }, () => { lastHere = Date.now(); show(); })
       .subscribe(async status => {
-        if (status === 'SUBSCRIBED') { await ch.track({}); signal('new'); }
+        if (status === 'SUBSCRIBED') { signal('here'); signal('new'); }
       });
 
     document.querySelector('.chat-composer textarea').addEventListener('input', () => {
       if (Date.now() - sentTyping > 1500) { sentTyping = Date.now(); signal('typing'); }
     });
+    const beat = setInterval(() => { if (!document.hidden) signal('here'); show(); }, 5000);
     const watcher = new MutationObserver(sync);
     watcher.observe(box, { childList: true });
     document.addEventListener('visibilitychange', sync);
     cleanupFns.push(() => {
       watcher.disconnect();
+      clearInterval(beat);
       document.removeEventListener('visibilitychange', sync);
       clearTimeout(typingTimer);
       db.removeChannel(ch);
