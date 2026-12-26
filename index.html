@@ -1802,6 +1802,21 @@ body.chat #toasts{bottom:auto;top:66px}
   };
 })();
 </script>
+<style>
+body.chat .topbar{background:var(--surface);color:var(--text);margin:8px 8px 0;border:1px solid var(--border);border-radius:18px;padding-top:8px}
+body.chat .who .live{color:var(--text-muted)}
+body.chat .avatar{border-radius:14px;background:linear-gradient(135deg,#6366f1,#06b6d4);color:#fff}
+body.chat .topbar-right>button{color:var(--text)}
+body.chat #box{background:var(--wall,var(--bg))}
+html.dark body.chat #box{background:var(--wall,var(--bg))}
+body.chat .msg,html.dark body.chat .msg{border-radius:18px 18px 18px 6px;padding:8px 12px}
+body.chat .msg.mine,html.dark body.chat .msg.mine{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-radius:18px 18px 6px 18px}
+body.chat .chat-composer{margin:0 8px 8px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+body.chat .chat-composer textarea{border-radius:12px;background:var(--surface-soft)}
+body.chat .chat-composer>button{border-radius:14px}
+body.chat .chat-composer>.send{background:#4f46e5}
+body.chat .pin{margin:6px 8px 0;border:1px solid var(--border);border-radius:12px}
+</style>
 <script>start();</script>
 </body>
 </html>
