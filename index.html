@@ -1188,7 +1188,6 @@
       !token ? showLogin() : admin ? showAdmin() : showChat();
     }
 
-    start();
   </script>
 <script>
 (() => {
@@ -1217,7 +1216,7 @@
     let seen = s.seen, lastHere = 0, typingUntil = 0, sentTyping = 0, marked = 0, newestMine = 0, typingTimer;
     const ch = db.channel('tk-' + s.channel, { config: { presence: { key: String(s.me) } } });
     const signal = event => ch.send({ type: 'broadcast', event, payload: {} });
-    const show = () => (dots.hidden = Date.now() >= typingUntil, line.textContent = Date.now() < typingUntil ? 'Typing…' : Date.now() - lastHere < 12000 ? 'Online' : 'Offline');
+    const show = () => (dots.hidden = Date.now() >= typingUntil, line.textContent = Date.now() < typingUntil ? 'Typing…' : Date.now() - lastHere < 12000 ? 'Online' : (window.lastSeen || 'Offline'));
     const paint = () => box.querySelectorAll('.msg.mine').forEach(n => n.toggleAttribute('data-seen', +n.dataset.id <= seen));
 
     async function sync() {
@@ -1271,7 +1270,7 @@
 
   const baseChat = showChat;
   showChat = () => { baseChat(); enhance(); };
-  if (token && !admin) showChat();
+  
 })();
 (() => {
   const recent = new Map();
@@ -1506,6 +1505,7 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
       const icons = Object.values(r.reactions || {}).join(' ');
       if (icons || c._reacts) (c._reacts ||= el('div', null, c, 'reacts')).textContent = icons;
     }
+    return rows;
   }
 
   const close = () => { sheet?.remove(); sheet = null; };
@@ -1544,7 +1544,7 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
     await change(now.action, now.id, text);
     m.value = ''; setMode(null);
   }, true);
-  setInterval(() => refresh().catch(() => {}), 4000);
+  window.refreshMeta = refresh;
 
   // Install as app
   const c = document.createElement('canvas');
@@ -1564,6 +1564,13 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
   el('link', null, document.head).rel = 'apple-touch-icon';
   document.head.lastChild.href = icon(180);
 
+  const prevLogin = showLogin;
+  showLogin = () => {
+    prevLogin();
+    el('button', '🌓', document.querySelector('.login-card'), 'btn-ghost').onclick = () => {
+      localStorage.setItem('theme', localStorage.getItem('theme') === 'dark' ? 'light' : 'dark'); paintTheme();
+    };
+  };
   paintTheme(); addButtons();
 })();
 </script>
@@ -1602,6 +1609,13 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
     // Search and starred filter
     const tools = make('div', 'tools');
     wrapEl.before(tools);
+    tools.hidden = true;
+    const top = document.querySelector('.topbar-right');
+    const finder = button(top, '🔍', () => {
+      tools.hidden = !tools.hidden;
+      if (tools.hidden) { search.value = ''; onlyStars = false; filter(); } else search.focus();
+    });
+    top.prepend(finder);
     const search = el('input', null, tools, 'search-input');
     search.type = 'search'; search.placeholder = 'Search loaded messages';
     let onlyStars = false;
@@ -1613,7 +1627,7 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
     button(tools, '⭐', () => { onlyStars = !onlyStars; filter(); });
 
     const pin = make('div', 'pin'); pin.hidden = true; wrapEl.before(pin);
-    const last = make('div', 'live'); wrapEl.before(last);
+    
 
     // Selecting several messages
     const bar = make('div', 'tools'); bar.hidden = true; wrapEl.after(bar);
@@ -1648,13 +1662,16 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
 
     // Older messages, 50 at a time
     const older = make('button', 'btn-ghost', 'Load older messages'); older.type = 'button';
-    let finished = false;
+    let finished = false, myId;
+    window.lastSeen = '';
     older.onclick = () => withLoading(older, 'Loading...', async () => {
       const first = cards()[0];
       const d = await rpc('tk_page', { p_tok: token, p_after: 0, p_before: +first.dataset.id });
       const temp = document.createElement('div'), state = { last: null }, height = box.scrollHeight;
       d.messages.forEach(m => bubble(temp, m.sender_id === d.me ? 'You' : d.name, m, m.sender_id === d.me, state));
       older.after(...temp.childNodes);
+      const days = new Set();
+      box.querySelectorAll('.date-divider').forEach(x => days.has(x.textContent) ? x.remove() : days.add(x.textContent));
       box.scrollTop += box.scrollHeight - height;
       finished = d.messages.length < 50;
       if (finished) older.remove();
@@ -1664,10 +1681,10 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
     async function update() {
       if (document.hidden || !box.isConnected) return;
       if (!finished && !older.isConnected && cards().length >= 50) box.prepend(older);
-      const rows = await rpc('tk_meta', { p_tok: token });
+      const rows = await window.refreshMeta() || [];
       const by = new Map(cards().map(c => [+c.dataset.id, c]));
       let pinned = null;
-      const myId = (await rpc('tk_status', { p_tok: token }))?.me;
+      myId ??= (await rpc('tk_status', { p_tok: token }))?.me;
       for (const r of rows) {
         const c = by.get(r.id);
         if (!c) continue;
@@ -1686,7 +1703,7 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
       if (document.hidden) return;
       const t = await rpc('tk_ping', { p_tok: token });
       const away = t && Date.now() - new Date(t) > 30000;
-      last.textContent = away ? 'Last seen ' + when(t) : '';
+      window.lastSeen = away ? 'Last seen ' + when(t) : '';
     }
     const t1 = setInterval(() => update().catch(() => {}), 4000), t2 = setInterval(() => ping().catch(() => {}), 15000);
     ping().catch(() => {});
@@ -1697,5 +1714,94 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
   init();
 })();
 </script>
+<style>
+body.chat{height:100vh;height:100dvh;min-height:0;padding:0;overflow:hidden;background:var(--bg)}
+body.chat #wrap{max-width:900px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+body.chat #offline-banner{margin:0;border-radius:0}
+body.chat #app{flex:1;min-height:0;display:flex;flex-direction:column}
+body.chat .topbar{margin:0;padding:8px 10px;border:0;border-radius:0;flex-wrap:nowrap;background:#008069;color:#fff;position:relative;z-index:20;padding-top:max(8px,env(safe-area-inset-top))}
+body.chat .topbar-left{flex:1;min-width:0}
+body.chat .topbar h1,body.chat .topbar .badge,body.chat .chat-status{display:none}
+.avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff33;font-weight:700;font-size:18px}
+.who{min-width:0}.who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.chat .who .live{padding:0;min-height:0;font-size:12px;color:#ffffffd0;white-space:nowrap}
+body.chat .topbar-right>button{background:none;border:0;color:#fff;font-size:18px;padding:8px}
+.menu{position:absolute;right:8px;top:100%;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+.menu[hidden]{display:none}
+body.chat .menu button{background:none;border:0;color:var(--text);text-align:left;padding:9px 10px;font-size:14px}
+body.chat .chat-card{flex:1;min-height:0;margin:0;border:0;border-radius:0}
+body.chat .chat-body-wrap{flex:1;min-height:0}
+body.chat #box{height:100%;min-height:0;padding:12px 4%;gap:4px;background:var(--wall,#efeae2)}
+html.dark body.chat #box{background:var(--wall,#0b141a)}
+body.chat .tools{padding:6px 10px;background:var(--surface)}
+body.chat .tools[hidden]{display:none}
+body.chat .pin{background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+body.chat .msg{border:0;border-radius:10px;padding:6px 9px;box-shadow:0 1px 1px #0002;flex:none}
+body.chat .msg.mine{background:#d9fdd3;color:#111b21}
+html.dark body.chat .msg.mine{background:#005c4b;color:#e9edef}
+body.chat .msg-sender{display:none}
+body.chat .msg-top{float:right;margin:-2px -4px 0 6px}
+body.chat .msg.mine .copy-btn,body.chat .msg.mine small{color:inherit;opacity:.65}
+body.chat .msg small{text-align:right;margin-top:2px}
+body.chat .chat-composer{gap:6px;padding:6px 8px max(6px,env(safe-area-inset-bottom));border:0;background:var(--surface-soft)}
+body.chat .chat-composer textarea{border-radius:22px}
+body.chat .composer-meta span:first-child,body.chat .char-count:not(.warn){display:none}
+body.chat .chat-composer>button{width:44px;height:44px;flex:none;padding:0;border-radius:50%}
+body.chat .chat-composer>.send{background:#008069;font-size:18px}
+body.chat .send:disabled{font-size:0}.send:disabled::after{content:"…";font-size:18px}
+body.chat .typing-dots{margin:4px 4%;flex:none}
+body.chat #toasts{bottom:auto;top:66px}
+</style>
+<script>
+(() => {
+  const prevChat = showChat;
+  showChat = () => {
+    prevChat();
+    document.body.classList.add('chat');
+    const $ = s => document.querySelector(s);
+    const left = $('.topbar-left'), right = $('.topbar-right'), status = $('.chat-status');
+    const make = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+
+    const avatar = make('div', 'avatar', '?'), who = make('div', 'who'), title = make('b', '', 'Loading...');
+    who.append(title, $('.live'));
+    left.append(avatar, who);
+    const rename = () => {
+      const linked = status.textContent.startsWith('Chatting with ');
+      title.textContent = status.textContent.replace('Chatting with ', '');
+      avatar.textContent = linked ? title.textContent.charAt(0).toUpperCase() : '?';
+    };
+    const watcher = new MutationObserver(rename);
+    watcher.observe(status, { childList: true });
+
+    // Everything except search moves into the ⋮ menu, keeping its click handler
+    const menu = make('div', 'menu');
+    menu.hidden = true;
+    [...right.children].filter(b => b.textContent !== '🔍').forEach(b => {
+      if (b.textContent === '🌓') b.textContent = '🌓 Dark mode';
+      if (b.textContent === '🖼️') b.textContent = '🖼️ Wallpaper';
+      menu.append(b);
+    });
+    const more = make('button', '', '⋮');
+    more.type = 'button';
+    more.setAttribute('aria-label', 'Menu');
+    right.append(more);
+    $('.topbar').append(menu);
+    const toggle = e => { menu.hidden = e.target === more ? !menu.hidden : true; };
+    document.addEventListener('click', toggle);
+
+    const send = $('.chat-composer > button:not([class])');
+    send.className = 'send';
+    send.textContent = '➤';
+    send.setAttribute('aria-label', 'Send');
+
+    cleanupFns.push(() => {
+      watcher.disconnect();
+      document.removeEventListener('click', toggle);
+      document.body.classList.remove('chat');
+    });
+  };
+})();
+</script>
+<script>start();</script>
 </body>
 </html>
