@@ -1310,5 +1310,93 @@
   }, 8000);
 })();
 </script>
+<script>
+(() => {
+  const images = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const fileUrl = async id => {
+    const f = await rpc('tk_file', { p_tok: token, p_id: id });
+    const type = images.includes(f.type) ? f.type : 'application/octet-stream';
+    return { type, url: `data:${type};base64,${f.data}` };
+  };
+
+  const prevBubble = bubble;
+  bubble = (box, who, m, ...rest) => {
+    prevBubble(box, who, m, ...rest);
+    const match = /^\[file:([0-9a-f-]{36})\] (.*)$/s.exec(m.body);
+    if (!match) return;
+    const [, id, name] = match, card = box.lastElementChild, body = card.children[1];
+    card.querySelector('.copy-btn').remove();
+    body.textContent = '';
+    const btn = el('button', '📎 ' + name, body, 'btn-secondary btn-sm');
+    btn.type = 'button';
+    btn.style.whiteSpace = 'normal';
+    btn.onclick = () => withLoading(btn, 'Downloading...', async () => {
+      const link = document.createElement('a');
+      link.href = (await fileUrl(id)).url;
+      link.download = name;
+      link.click();
+    });
+    if (/\.(jpe?g|png|gif|webp)$/i.test(name)) {
+      fileUrl(id).then(f => {
+        if (!images.includes(f.type)) return;
+        const img = el('img', null, body);
+        img.alt = name;
+        img.style.cssText = 'display:block;max-width:100%;max-height:240px;border-radius:8px;margin-top:6px';
+        img.onload = () => { if (box.id === 'box') box.scrollTop = box.scrollHeight; };
+        img.src = f.url;
+      }).catch(() => {});
+    }
+  };
+
+  // Phone photos are resized to 1600px JPEG before upload
+  async function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1024 * 1024) return file;
+    try {
+      const pic = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(pic.width, pic.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(pic, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+      return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (_) { return file; }
+  }
+
+  function addAttach() {
+    const f = document.querySelector('.chat-composer');
+    if (!f || f.querySelector('input[type=file]')) return;
+    const picker = el('input', null, f);
+    picker.type = 'file';
+    picker.hidden = true;
+    const btn = el('button', '📎', f, 'btn-secondary');
+    btn.type = 'button';
+    btn.title = 'Send a photo or file';
+    f.prepend(btn);
+    btn.onclick = () => picker.click();
+    picker.onchange = async () => {
+      let file = picker.files[0];
+      picker.value = '';
+      if (!file) return;
+      file = await shrink(file);
+      if (file.size > 2 * 1024 * 1024) return toast('File is too big. Maximum is 2 MB.', 'error');
+      withLoading(btn, '⏳', async () => {
+        const data = await new Promise((ok, fail) => {
+          const r = new FileReader();
+          r.onload = () => ok(r.result.split(',')[1] || '');
+          r.onerror = () => { toast('Could not read that file.', 'error'); fail(r.error); };
+          r.readAsDataURL(file);
+        });
+        await rpc('tk_upload', { p_tok: token, p_name: file.name, p_type: file.type, p_data: data });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+  }
+  const prevChat = showChat;
+  showChat = () => { prevChat(); addAttach(); };
+  addAttach();
+})();
+</script>
 </body>
 </html>
