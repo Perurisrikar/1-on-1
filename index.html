@@ -1567,5 +1567,135 @@ html.dark h3,html.dark th,html.dark .date-divider{color:#bfdbfe}
   paintTheme(); addButtons();
 })();
 </script>
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;align-items:center}
+.tools input{flex:1}
+.tools[hidden],.pin[hidden]{display:none}
+.pin{padding:6px 16px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)}
+.msg.starred small::before{content:"⭐ "}
+.msg.selected{outline:3px solid #f59e0b}
+.msg a{color:inherit;text-decoration:underline}
+</style>
+<script>
+(() => {
+  function linkify(node) {
+    if (!node || node.children.length || !/https?:\/\//.test(node.textContent)) return;
+    node.replaceChildren(...node.textContent.split(/(https?:\/\/[^\s<]+)/).map((part, i) => {
+      if (!(i % 2)) return document.createTextNode(part);
+      const a = document.createElement('a');
+      a.href = a.textContent = part; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.onclick = e => e.stopPropagation();
+      return a;
+    }));
+  }
+  const prevBubble = bubble;
+  bubble = (box, ...a) => { prevBubble(box, ...a); linkify(box.lastElementChild.children[1]); };
+
+  function init() {
+    const box = document.getElementById('box');
+    if (!box || box.dataset.more) return;
+    box.dataset.more = 1;
+    const wrapEl = box.parentElement, cards = () => [...box.querySelectorAll('.msg')];
+    const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+    const button = (parent, text, fn) => { const b = el('button', text, parent, 'btn-ghost'); b.type = 'button'; b.onclick = fn; return b; };
+
+    // Search and starred filter
+    const tools = make('div', 'tools');
+    wrapEl.before(tools);
+    const search = el('input', null, tools, 'search-input');
+    search.type = 'search'; search.placeholder = 'Search loaded messages';
+    let onlyStars = false;
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      cards().forEach(c => c.style.display = (c.textContent.toLowerCase().includes(q) && (!onlyStars || c.classList.contains('starred'))) ? '' : 'none');
+    };
+    search.oninput = filter;
+    button(tools, '⭐', () => { onlyStars = !onlyStars; filter(); });
+
+    const pin = make('div', 'pin'); pin.hidden = true; wrapEl.before(pin);
+    const last = make('div', 'live'); wrapEl.before(last);
+
+    // Selecting several messages
+    const bar = make('div', 'tools'); bar.hidden = true; wrapEl.after(bar);
+    const picked = () => cards().filter(c => c.classList.contains('selected'));
+    const done = () => { picked().forEach(c => c.classList.remove('selected')); bar.hidden = true; };
+    const mark = async (action, list) => { await rpc('tk_mark', { p_tok: token, p_action: action, p_ids: list.map(c => +c.dataset.id) }); await update(); };
+    button(bar, 'Copy', async () => {
+      try { await navigator.clipboard.writeText(picked().map(c => `${c._who}: ${c._body.textContent}`).join('\n')); toast('Copied.'); }
+      catch (_) { toast('Could not copy.', 'error'); }
+      done();
+    });
+    button(bar, 'Star', async () => { await mark('star', picked()); done(); });
+    button(bar, 'Delete mine', async () => { if (confirm('Delete your selected messages?')) { await mark('delete', picked()); done(); } });
+    button(bar, 'Cancel', done);
+
+    const onClick = e => {
+      const c = e.target.closest('#box .msg');
+      if (!bar.hidden) {
+        if (c) { e.stopPropagation(); e.preventDefault(); c.classList.toggle('selected'); }
+        return;
+      }
+      setTimeout(() => { // after the message menu has opened
+        const sheet = document.querySelector('.sheet');
+        if (!c || !sheet || sheet.dataset.more || sheet.contains(e.target)) return;
+        sheet.dataset.more = 1;
+        button(sheet, 'Star', () => { sheet.remove(); mark('star', [c]); });
+        button(sheet, 'Pin / Unpin', () => { sheet.remove(); mark('pin', [c]); });
+        button(sheet, 'Select', () => { sheet.remove(); bar.hidden = false; c.classList.add('selected'); });
+      });
+    };
+    document.addEventListener('click', onClick, true);
+
+    // Older messages, 50 at a time
+    const older = make('button', 'btn-ghost', 'Load older messages'); older.type = 'button';
+    let finished = false;
+    older.onclick = () => withLoading(older, 'Loading...', async () => {
+      const first = cards()[0];
+      const d = await rpc('tk_page', { p_tok: token, p_after: 0, p_before: +first.dataset.id });
+      const temp = document.createElement('div'), state = { last: null }, height = box.scrollHeight;
+      d.messages.forEach(m => bubble(temp, m.sender_id === d.me ? 'You' : d.name, m, m.sender_id === d.me, state));
+      older.after(...temp.childNodes);
+      box.scrollTop += box.scrollHeight - height;
+      finished = d.messages.length < 50;
+      if (finished) older.remove();
+      await update();
+    });
+
+    async function update() {
+      if (document.hidden || !box.isConnected) return;
+      if (!finished && !older.isConnected && cards().length >= 50) box.prepend(older);
+      const rows = await rpc('tk_meta', { p_tok: token });
+      const by = new Map(cards().map(c => [+c.dataset.id, c]));
+      let pinned = null;
+      const myId = (await rpc('tk_status', { p_tok: token }))?.me;
+      for (const r of rows) {
+        const c = by.get(r.id);
+        if (!c) continue;
+        c.classList.toggle('starred', (r.stars || []).includes(myId));
+        if (r.pinned && (!pinned || r.id > +pinned.dataset.id)) pinned = c;
+      }
+      by.forEach(c => linkify(c._body));
+      pin.hidden = !pinned;
+      if (pinned) {
+        pin.textContent = '📌 ' + pinned._body.textContent.slice(0, 80);
+        pin.onclick = () => pinned.scrollIntoView({ block: 'center' });
+      }
+      filter();
+    }
+    async function ping() {
+      if (document.hidden) return;
+      const t = await rpc('tk_ping', { p_tok: token });
+      const away = t && Date.now() - new Date(t) > 30000;
+      last.textContent = away ? 'Last seen ' + when(t) : '';
+    }
+    const t1 = setInterval(() => update().catch(() => {}), 4000), t2 = setInterval(() => ping().catch(() => {}), 15000);
+    ping().catch(() => {});
+    cleanupFns.push(() => { clearInterval(t1); clearInterval(t2); document.removeEventListener('click', onClick, true); });
+  }
+  const prevChat = showChat;
+  showChat = () => { prevChat(); init(); };
+  init();
+})();
+</script>
 </body>
 </html>
